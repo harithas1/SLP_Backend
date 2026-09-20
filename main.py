@@ -379,7 +379,7 @@ def get_products():
                     "title": {"$exists": True, "$ne": ""},
                     "price": {"$exists": True, "$ne": None},
                 }
-            ).sort("id", 1)
+            ).sort("createdAt", -1)
         )
 
         return {
@@ -392,7 +392,6 @@ def get_products():
             "success": False,
             "error": str(e),
         }
-
 
 @app.get("/products/{slug}")
 def get_product_by_slug(slug: str):
@@ -436,11 +435,12 @@ def get_product_by_slug(slug: str):
 @app.get("/admin/products")
 def get_admin_products(admin=Depends(require_admin)):
     try:
-        products = list(products_collection.find().sort("id", 1))
+        products = list(
+            products_collection.find().sort("createdAt", -1)
+        )
 
         return {
             "success": True,
-            "products": [serialize_product(product) for product in products],
             "products": [serialize_product(product) for product in products],
         }
 
@@ -449,7 +449,6 @@ def get_admin_products(admin=Depends(require_admin)):
             "success": False,
             "error": str(e),
         }
-
 
 @app.post("/products")
 def create_product(

@@ -62,7 +62,7 @@ def get_products(
             query["price"] = {"$lte": max_price}
 
         products = []
-        for p in products_collection.find(query):
+        for p in products_collection.find(query).sort("createdAt", -1):
             p["_id"] = str(p["_id"])
             products.append(p)
 
