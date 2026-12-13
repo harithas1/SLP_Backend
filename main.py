@@ -25,6 +25,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+print("CLOUDINARY CHECK:")
+print("CLOUD_NAME exists:", bool(os.getenv("CLOUD_NAME")))
+print("CLOUD_API_KEY exists:", bool(os.getenv("CLOUD_API_KEY")))
+print("CLOUD_API_SECRET exists:", bool(os.getenv("CLOUD_API_SECRET")))
 # =========================
 # CLOUDINARY CONFIGURATION
 # =========================
@@ -379,7 +383,7 @@ def admin_login(data: AdminLoginData):
 @app.post("/admin/upload-image")
 def upload_admin_image(
     file: UploadFile = File(...),
-    # admin=Depends(require_admin),
+    admin=Depends(require_admin),
 ):
     try:
         # Check whether Cloudinary credentials are configured
