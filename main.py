@@ -40,6 +40,12 @@ cloudinary.config(
     secure=True,
 )
 
+config = cloudinary.config()
+
+print("CLOUDINARY CONFIG CHECK:")
+print("Cloud name:", config.cloud_name)
+print("API key exists:", bool(config.api_key))
+print("API secret exists:", bool(config.api_secret))
 app = FastAPI()
 
 # =========================
