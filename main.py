@@ -386,13 +386,19 @@ def admin_login(data: AdminLoginData):
 # ADMIN - IMAGE UPLOAD
 # =========================
 
+
 @app.post("/admin/upload-image")
 def upload_admin_image(
     file: UploadFile = File(...),
     admin=Depends(require_admin),
 ):
     try:
-        # Check whether Cloudinary credentials are configured
+        # Step 1: Check Cloudinary credentials
+        print("UPLOAD ENDPOINT CREDENTIAL CHECK:")
+        print("CLOUD_NAME:", bool(os.getenv("CLOUD_NAME")))
+        print("CLOUD_API_KEY:", bool(os.getenv("CLOUD_API_KEY")))
+        print("CLOUD_API_SECRET:", bool(os.getenv("CLOUD_API_SECRET")))
+
         if not all([
             os.getenv("CLOUD_NAME"),
             os.getenv("CLOUD_API_KEY"),
@@ -403,7 +409,7 @@ def upload_admin_image(
                 detail="Cloudinary credentials are not configured",
             )
 
-        # Allow only image files
+        # Step 2: Validate image type
         allowed_types = [
             "image/jpeg",
             "image/png",
@@ -416,7 +422,7 @@ def upload_admin_image(
                 detail="Only JPG, PNG and WEBP images are allowed",
             )
 
-        # Read image
+        # Step 3: Read image
         image_data = file.file.read()
 
         if not image_data:
@@ -425,15 +431,26 @@ def upload_admin_image(
                 detail="Uploaded file is empty",
             )
 
-        # Upload to Cloudinary
+        # Step 4: Validate image size (5 MB maximum)
+        if len(image_data) > 5 * 1024 * 1024:
+            raise HTTPException(
+                status_code=400,
+                detail="Image size must be less than 5 MB",
+            )
+
+        # Step 5: Upload image to Cloudinary
+        print("Starting Cloudinary upload...")
+
         result = cloudinary.uploader.upload(
             image_data,
             folder="lakshya_publications/products",
             resource_type="image",
         )
+
         print("CLOUDINARY UPLOAD SUCCESS")
         print("Uploaded public ID:", result.get("public_id"))
 
+        # Step 6: Return uploaded image URL
         return {
             "success": True,
             "message": "Image uploaded successfully",
@@ -444,13 +461,14 @@ def upload_admin_image(
     except HTTPException:
         raise
 
-
     except Exception as e:
         print("CLOUDINARY UPLOAD ERROR:", repr(e))
+
         raise HTTPException(
             status_code=500,
             detail="Image upload failed. Please try again.",
         )
+
     finally:
         file.file.close()
 
