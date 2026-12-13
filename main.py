@@ -1,6 +1,6 @@
 # main.py
 
-from fastapi import FastAPI, Depends, Header, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from bson import ObjectId
@@ -12,6 +12,8 @@ import hashlib
 import json
 import time
 import base64
+import cloudinary
+import cloudinary.uploader
 
 from database import orders_collection, products_collection
 from models.order import SaveOrderData, CartItem, Customer, normalize_indian_phone
@@ -22,6 +24,17 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# =========================
+# CLOUDINARY CONFIGURATION
+# =========================
+
+cloudinary.config(
+    cloud_name=os.getenv("CLOUD_NAME"),
+    api_key=os.getenv("CLOUD_API_KEY"),
+    api_secret=os.getenv("CLOUD_API_SECRET"),
+    secure=True,
+)
 
 app = FastAPI()
 
@@ -359,6 +372,74 @@ def admin_login(data: AdminLoginData):
     }
 
 
+# =========================
+# ADMIN - IMAGE UPLOAD
+# =========================
+
+@app.post("/admin/upload-image")
+def upload_admin_image(
+    file: UploadFile = File(...),
+    admin=Depends(require_admin),
+):
+    try:
+        # Check whether Cloudinary credentials are configured
+        if not all([
+            os.getenv("CLOUD_NAME"),
+            os.getenv("CLOUD_API_KEY"),
+            os.getenv("CLOUD_API_SECRET"),
+        ]):
+            raise HTTPException(
+                status_code=500,
+                detail="Cloudinary credentials are not configured",
+            )
+
+        # Allow only image files
+        allowed_types = [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+        ]
+
+        if file.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=400,
+                detail="Only JPG, PNG and WEBP images are allowed",
+            )
+
+        # Read image
+        image_data = file.file.read()
+
+        if not image_data:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is empty",
+            )
+
+        # Upload to Cloudinary
+        result = cloudinary.uploader.upload(
+            image_data,
+            folder="lakshya_publications/products",
+            resource_type="image",
+        )
+
+        return {
+            "success": True,
+            "message": "Image uploaded successfully",
+            "image_url": result["secure_url"],
+            "public_id": result["public_id"],
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Image upload failed. Please try again.",
+        )
+
+    finally:
+        file.file.close()
 
 
 

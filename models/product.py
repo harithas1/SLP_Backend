@@ -15,8 +15,8 @@ class ProductCreate(BaseModel):
     discount: int = Field(0, ge=0)
 
     # Shipping charges
-    postal: int = Field(None, ge=1)
-    dtdc: int = Field(None, ge=1)
+    postal: Optional[int] = Field(default=None, ge=0)
+    dtdc: Optional[int] = Field(default=None, ge=0)
 
     description: str
     image: str
