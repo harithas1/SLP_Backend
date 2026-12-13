@@ -387,6 +387,7 @@ def admin_login(data: AdminLoginData):
 # =========================
 
 
+
 @app.post("/admin/upload-image")
 def upload_admin_image(
     file: UploadFile = File(...),
