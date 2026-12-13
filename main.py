@@ -31,9 +31,9 @@ load_dotenv()
 # =========================
 
 cloudinary.config(
-    cloud_name=(os.getenv("CLOUD_NAME") or "").strip(),
-    api_key=(os.getenv("CLOUD_API_KEY") or "").strip(),
-    api_secret=(os.getenv("CLOUD_API_SECRET") or "").strip(),
+    cloud_name='durpxoyq6',
+    api_key="659816818177389",
+    api_secret="hMzvuBDyPhW2cB9Z8wqrNcBLr0o",
     secure=True,
 )
 
