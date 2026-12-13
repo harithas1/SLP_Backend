@@ -25,27 +25,26 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-print("CLOUDINARY CHECK:")
-print("CLOUD_NAME exists:", bool(os.getenv("CLOUD_NAME")))
-print("CLOUD_API_KEY exists:", bool(os.getenv("CLOUD_API_KEY")))
-print("CLOUD_API_SECRET exists:", bool(os.getenv("CLOUD_API_SECRET")))
+
 # =========================
 # CLOUDINARY CONFIGURATION
 # =========================
 
 cloudinary.config(
-    cloud_name=os.getenv("CLOUD_NAME"),
-    api_key=os.getenv("CLOUD_API_KEY"),
-    api_secret=os.getenv("CLOUD_API_SECRET"),
+    cloud_name=(os.getenv("CLOUD_NAME") or "").strip(),
+    api_key=(os.getenv("CLOUD_API_KEY") or "").strip(),
+    api_secret=(os.getenv("CLOUD_API_SECRET") or "").strip(),
     secure=True,
 )
 
-config = cloudinary.config()
+cloudinary_settings = cloudinary.config()
 
-print("CLOUDINARY CONFIG CHECK:")
-print("Cloud name:", config.cloud_name)
-print("API key exists:", bool(config.api_key))
-print("API secret exists:", bool(config.api_secret))
+print("CLOUDINARY CONFIGURATION:")
+print("Cloud name configured:", bool(cloudinary_settings.cloud_name))
+print("API key configured:", bool(cloudinary_settings.api_key))
+print("API secret configured:", bool(cloudinary_settings.api_secret))
+
+
 app = FastAPI()
 
 # =========================
@@ -388,26 +387,29 @@ def admin_login(data: AdminLoginData):
 
 
 
+
 @app.post("/admin/upload-image")
 def upload_admin_image(
     file: UploadFile = File(...),
     admin=Depends(require_admin),
 ):
     try:
-        # Step 1: Check Cloudinary credentials
-        print("UPLOAD ENDPOINT CREDENTIAL CHECK:")
-        print("CLOUD_NAME:", bool(os.getenv("CLOUD_NAME")))
-        print("CLOUD_API_KEY:", bool(os.getenv("CLOUD_API_KEY")))
-        print("CLOUD_API_SECRET:", bool(os.getenv("CLOUD_API_SECRET")))
+        # Step 1: Read Cloudinary SDK configuration
+        config = cloudinary.config()
+
+        print("IMAGE UPLOAD REQUEST RECEIVED")
+        print("Cloud name configured:", bool(config.cloud_name))
+        print("API key configured:", bool(config.api_key))
+        print("API secret configured:", bool(config.api_secret))
 
         if not all([
-            os.getenv("CLOUD_NAME"),
-            os.getenv("CLOUD_API_KEY"),
-            os.getenv("CLOUD_API_SECRET"),
+            config.cloud_name,
+            config.api_key,
+            config.api_secret,
         ]):
             raise HTTPException(
                 status_code=500,
-                detail="Cloudinary credentials are not configured",
+                detail="Cloudinary SDK configuration is incomplete",
             )
 
         # Step 2: Validate image type
@@ -432,14 +434,14 @@ def upload_admin_image(
                 detail="Uploaded file is empty",
             )
 
-        # Step 4: Validate image size (5 MB maximum)
+        # Step 4: Check image size
         if len(image_data) > 5 * 1024 * 1024:
             raise HTTPException(
                 status_code=400,
                 detail="Image size must be less than 5 MB",
             )
 
-        # Step 5: Upload image to Cloudinary
+        # Step 5: Upload to Cloudinary
         print("Starting Cloudinary upload...")
 
         result = cloudinary.uploader.upload(
@@ -472,7 +474,6 @@ def upload_admin_image(
 
     finally:
         file.file.close()
-
 
 
 
