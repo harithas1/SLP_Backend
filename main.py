@@ -431,6 +431,8 @@ def upload_admin_image(
             folder="lakshya_publications/products",
             resource_type="image",
         )
+        print("CLOUDINARY UPLOAD SUCCESS")
+        print("Uploaded public ID:", result.get("public_id"))
 
         return {
             "success": True,
@@ -442,12 +444,13 @@ def upload_admin_image(
     except HTTPException:
         raise
 
-    except Exception:
+
+    except Exception as e:
+        print("CLOUDINARY UPLOAD ERROR:", repr(e))
         raise HTTPException(
             status_code=500,
             detail="Image upload failed. Please try again.",
         )
-
     finally:
         file.file.close()
 
